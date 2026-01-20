@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 知识问答 - AI Quiz Master</title>
+    <meta name="description" content="AI驱动的知识问答游戏">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.2.0/crypto-js.min.js"></script>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body class="min-h-screen bg-gradient-to-br from-indigo-600 via-purple-600 to-pink-500 font-sans">
+    <div id="app" class="min-h-screen flex flex-col">
+        <!-- 游戏风格顶部状态栏 -->
+        <header class="px-6 py-4 bg-black/20 backdrop-blur-sm">
+            <div class="max-w-3xl mx-auto flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <span class="text-3xl">🎮</span>
+                    <h1 class="text-xl font-black text-white">AI 知识问答</h1>
+                </div>
+                <div class="flex items-center gap-6">
+                    <div class="text-center">
+                        <div class="text-2xl font-black text-yellow-300" id="score">0</div>
+                        <div class="text-xs text-white/60">得分</div>
+                    </div>
+                    <div class="text-center">
+                        <div class="text-2xl font-black text-green-300" id="streak">0</div>
+                        <div class="text-xs text-white/60">连胜</div>
+                    </div>
+                    <button id="btn-settings" class="p-2 text-white/60 hover:text-white"><svg class="w-5 h-5"
+                            fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                        </svg></button>
+                </div>
+            </div>
+        </header>
+
+        <main class="flex-1 flex items-center justify-center p-6">
+            <div class="w-full max-w-3xl">
+                <!-- 开始界面 -->
+                <div id="start-screen" class="text-center">
+                    <div class="text-8xl mb-6">🧠</div>
+                    <h2 class="text-4xl font-black text-white mb-4">准备好挑战了吗？</h2>
+                    <p class="text-white/70 mb-8">选择一个主题，开始你的知识问答之旅</p>
+                    <div class="grid grid-cols-2 gap-4 max-w-md mx-auto mb-8">
+                        <button
+                            class="topic-btn p-4 bg-white/10 hover:bg-white/20 rounded-2xl text-white font-bold transition-all"
+                            data-topic="science">🔬 科学技术</button>
+                        <button
+                            class="topic-btn p-4 bg-white/10 hover:bg-white/20 rounded-2xl text-white font-bold transition-all"
+                            data-topic="history">📜 历史人文</button>
+                        <button
+                            class="topic-btn p-4 bg-white/10 hover:bg-white/20 rounded-2xl text-white font-bold transition-all"
+                            data-topic="culture">🎭 文化艺术</button>
+                        <button
+                            class="topic-btn p-4 bg-white/10 hover:bg-white/20 rounded-2xl text-white font-bold transition-all"
+                            data-topic="life">🌍 生活百科</button>
+                    </div>
+                </div>
+
+                <!-- 游戏界面 -->
+                <div id="game-screen" class="hidden">
+                    <!-- 进度条 -->
+                    <div class="mb-6">
+                        <div class="flex justify-between text-sm text-white/60 mb-2"><span>第 <span
+                                    id="current-q">1</span> / <span id="total-q">5</span> 题</span><span id="timer"
+                                class="font-bold text-yellow-300">⏱️ 30s</span></div>
+                        <div class="h-3 bg-white/20 rounded-full overflow-hidden">
+                            <div id="progress-bar"
+                                class="h-full bg-gradient-to-r from-yellow-400 to-orange-500 transition-all duration-300"
+                                style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <!-- 问题卡片 -->
+                    <div class="bg-white/10 backdrop-blur-xl rounded-3xl p-8 mb-6">
+                        <div id="question-text" class="text-2xl font-bold text-white text-center mb-8">问题加载中...</div>
+                        <div id="options-container" class="grid grid-cols-1 gap-4"></div>
+                    </div>
+
+                    <!-- 结果反馈 -->
+                    <div id="result-feedback" class="hidden text-center py-4">
+                        <div id="result-icon" class="text-6xl mb-2"></div>
+                        <div id="result-text" class="text-xl font-bold text-white"></div>
+                        <div id="explanation" class="text-white/70 mt-2 text-sm"></div>
+                    </div>
+                </div>
+
+                <!-- 结束界面 -->
+                <div id="end-screen" class="hidden text-center">
+                    <div class="text-8xl mb-6">🏆</div>
+                    <h2 class="text-4xl font-black text-white mb-2">挑战完成！</h2>
+                    <div class="text-6xl font-black text-yellow-300 mb-4" id="final-score">0</div>
+                    <p class="text-white/70 mb-8" id="final-message">表现不错！</p>
+                    <button id="btn-restart"
+                        class="px-8 py-4 bg-white text-purple-600 font-bold rounded-2xl text-lg hover:bg-yellow-300 transition-all">🔄
+                        再来一局</button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div id="settings-modal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden items-center justify-center">
+        <div class="bg-indigo-900 rounded-2xl shadow-2xl w-full max-w-md mx-4 border border-white/20">
+            <div class="px-6 py-4 border-b border-white/10 flex items-center justify-between">
+                <h3 class="text-lg font-semibold text-white">模型设置</h3><button id="btn-close-settings"
+                    class="text-white/60 hover:text-white"><svg class="w-5 h-5" fill="none" stroke="currentColor"
+                        viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M6 18L18 6M6 6l12 12" />
+                    </svg></button>
+            </div>
+            <div class="p-6 space-y-4">
+                <div><label class="block text-sm font-medium text-white/70 mb-1">API 地址</label><input id="api-url"
+                        type="text"
+                        class="w-full px-4 py-2 bg-white/10 border border-white/20 rounded-xl text-white focus:ring-2 focus:ring-yellow-400">
+                </div>
+                <div><label class="block text-sm font-medium text-white/70 mb-1">API Key</label><input id="api-key"
+                        type="password"
+                        class="w-full px-4 py-2 bg-white/10 border border-white/20 rounded-xl text-white focus:ring-2 focus:ring-yellow-400">
+                </div>
+                <div><label class="block text-sm font-medium text-white/70 mb-1">模型名称</label><input id="model-name"
+                        type="text"
+                        class="w-full px-4 py-2 bg-white/10 border border-white/20 rounded-xl text-white focus:ring-2 focus:ring-yellow-400">
+                </div>
+            </div>
+            <div class="px-6 py-4 border-t border-white/10 flex justify-end gap-3"><button id="btn-cancel-settings"
+                    class="px-4 py-2 text-white/60 rounded-xl">取消</button><button id="btn-save-settings"
+                    class="px-4 py-2 bg-yellow-400 text-purple-900 font-bold rounded-xl">保存配置</button></div>
+        </div>
+    </div>
+
+    <script src="js/aiService.js"></script>
+    <script src="js/storageService.js"></script>
+    <script src="js/app.js"></script>
+</body>
+
+</html>

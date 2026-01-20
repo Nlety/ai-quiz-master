@@ -1,0 +1,7 @@
+{
+    "name": "ai-quiz-master",
+    "entry": "./edge-functions/quiz-storage.js",
+    "assets": {
+        "directory": "./"
+    }
+}
